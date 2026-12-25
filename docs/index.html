@@ -84,6 +84,29 @@ output { color: var(--ink); font-weight: 700; }
        font-size: 16px; color: var(--muted); }
 .key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; }
 .note { margin-top: 14px; font-size: 16px; text-align: center; }
+.traces { max-width: 960px; margin: 36px auto 0; }
+.ask { max-width: 740px; margin: 0 auto 26px; padding: 16px 24px; border: 1px solid var(--edge);
+       border-radius: 14px; text-align: center; font-size: 17px; }
+.ask strong { display: block; color: var(--gold); }
+.heads, .traces li { display: grid; grid-template-columns: 64% 36%; }
+.heads { position: relative; padding-bottom: 8px; font-size: 16px; color: var(--muted); }
+.heads span:nth-child(2) { position: absolute; left: 64%; transform: translateX(-50%); bottom: 8px;
+                           font-weight: 700; color: var(--gold); }
+.heads span:nth-child(3) { text-align: right; }
+.traces ul { margin: 0; padding: 0; list-style: none; }
+.traces q { quotes: none; margin: 7px 0; padding: 13px 20px; border-radius: 12px 0 0 12px;
+            background: #faf9f6; font-style: italic; font-size: 17px; line-height: 1.45; }
+.rest { display: flex; align-items: center; border-left: 2px dashed var(--gold); font-size: 17px; }
+.run { flex: 1; height: 3px; background: var(--pktp); }
+.answer { padding: 6px 16px; border-radius: 999px; background: #eceef1; font-weight: 700; }
+.answer.right { background: var(--right); color: #fff; }
+.stop { width: 4px; height: 26px; margin: 0 12px 0 -3px; background: #737884; }
+.pruned-row q, .pruned-row .rest { color: #737884; }
+@media (max-width: 800px) {
+  .heads, .traces li { grid-template-columns: 58% 42%; } .heads span:nth-child(2) { left: 58%; }
+  .heads { padding-bottom: 34px; font-size: 15px; }
+  .traces q { padding: 10px 12px; font-size: 15px; } .answer { padding: 5px 10px; font-size: 15px; }
+}
 .equation { display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
             gap: 10px 8px; margin: 28px 0 22px; font-size: clamp(15px, 4vw, 25px); }
 math .bold { font-weight: 700; }
@@ -119,6 +142,28 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
 </header>
 
 <main>
+<section><div class="wrap">
+  <h2>What is a rollout?</h2>
+  <p class="text intro">A rollout is one full solution written by the model, with all of its thoughts. A partial
+  rollout is the same trace cut off after T tokens, while the model is still thinking. We generate N partial
+  rollouts, keep k of them, and run only those to completion.</p>
+  <div class="traces">
+    <p class="ask"><strong>Question</strong> The numbers 1, …, 2023 are ordered so that the differences between
+    neighbors are a permutation of 1, …, 2022. Find the minimum value of the larger of the first and last
+    numbers.</p>
+    <div class="heads"><span>Thoughts so far</span><span>Cutoff T</span><span>Run to completion</span></div>
+    <ul>
+    <li class="kept-row"><q>…&nbsp;Wait, perhaps there's a different pattern. Let me think again.&nbsp;…</q><div class="rest"><span class="run"></span><span class="answer">1012 ✗</span></div></li>
+    <li class="pruned-row"><q>…&nbsp;Alternatively, start at 1, go up by 1 (2), then down by 2 (0), which is invalid. Hmm.&nbsp;…</q><div class="rest"><span class="stop"></span><span>pruned</span></div></li>
+    <li class="kept-row"><q>…&nbsp;my previous mistake was thinking that the sum of the differences equals the difference between the first and last elements&nbsp;…</q><div class="rest"><span class="run"></span><span class="answer right">507 ✓</span></div></li>
+    <li class="pruned-row"><q>…&nbsp;Therefore, for n=2023, which is odd, it would be (2023 + 1)/2 = 2024/2 = 1012.&nbsp;…</q><div class="rest"><span class="stop"></span><span>pruned</span></div></li>
+    <li class="kept-row"><q>…&nbsp;But if the permutation starts at 1 and ends at 2023, then the difference between 1 and 2023&nbsp;…</q><div class="rest"><span class="run"></span><span class="answer right">507 ✓</span></div></li>
+    </ul>
+  </div>
+  <p class="text note muted">Excerpts from five of the 128 rollouts of Qwen3-1.7B on Example 1 below, kept or
+  pruned by PKTP with k = 4. The correct answer is 507.</p>
+</div></section>
+
 <section id="demo"><div class="wrap">
   <h2>Test-time pruning</h2>
   <p class="text intro">The 128 partial rollouts of one held-out problem (<span id="model"></span>),
