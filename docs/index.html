@@ -156,8 +156,8 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
   <p class="text intro">A rollout is one full solution written by the model, with all of its thoughts. A partial
   rollout is the same trace cut off after T tokens, while the model is still thinking.</p>
   <p class="text intro">Running every rollout to completion and verifying all of them is expensive. Instead, we
-  generate N partial rollouts and prune most of them, and only the k most promising ones are completed and
-  verified.</p>
+  generate N partial rollouts and prune most of them, and only a promising set of k rollouts is completed
+  and verified.</p>
   <div class="traces">
     <p class="ask"><strong>Question</strong> The numbers 1, …, 2023 are ordered so that the differences between
     neighbors are a permutation of 1, …, 2022. Find the minimum value of the larger of the first and last
@@ -177,7 +177,8 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
 
 <section id="demo"><div class="wrap">
   <h2>Exploration versus exploitation</h2>
-  <p class="text intro">The Linear Probe keeps the rollouts with the best estimated quality, without
+  <p class="text intro">Existing test-time pruning methods sit at the two ends of a spectrum and lack a
+  balance between quality and diversity. The Linear Probe keeps the rollouts with the best estimated quality, without
   considering how close they are to each other. RepExp selects rollouts that are far from each other,
   without considering their quality. PKTP addresses this trade-off directly by optimizing pass@k.</p>
   <div class="controls">
