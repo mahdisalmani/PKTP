@@ -85,11 +85,13 @@ output { color: var(--ink); font-weight: 700; }
 .key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; }
 .note { margin-top: 14px; font-size: 16px; text-align: center; }
 .equation { display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
-            gap: 10px 8px; margin: 28px 0 34px; font-size: clamp(15px, 4vw, 25px); }
-.equation .bold { font-weight: 700; }
+            gap: 10px 8px; margin: 28px 0 22px; font-size: clamp(15px, 4vw, 25px); }
+math .bold { font-weight: 700; }
 .equation mtext { padding-top: .4em; border-top: 2px solid var(--gold); font-family: "Source Sans 3", Arial, sans-serif;
                   color: var(--muted); }
-.intro sub { line-height: 0; }
+.where { margin-top: 0; margin-bottom: 44px; font-size: 16.5px; text-align: center; color: var(--muted); }
+.where span { white-space: nowrap; }
+.where math { color: var(--ink); font-size: 1.06em; }
 .plot + .text { margin-top: 30px; }
 .plot { display: block; width: 100%; height: auto; margin-top: 34px; }
 .code { position: relative; }
@@ -148,12 +150,19 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
     <math><munder><mi>max</mi><mrow><mi>S</mi><mo>⊆</mo><mo stretchy="false">{</mo><mn>1</mn><mo>,</mo><mo>…</mo><mo>,</mo><mi>N</mi><mo stretchy="false">}</mo><mo>,</mo><mspace width=".3em"/><mo stretchy="false">|</mo><mi>S</mi><mo stretchy="false">|</mo><mo>=</mo><mi>k</mi></mrow></munder></math>
     <math><mi mathvariant="normal">ℙ</mi><mrow><mo>(</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><mi>S</mi></mrow></munder><mn mathvariant="bold">𝟏</mn><mo stretchy="false">{</mo><mi>C</mi><mo stretchy="false">(</mo><msup><mi>y</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msup><mo stretchy="false">)</mo><mo>=</mo><mo form="prefix">+</mo><mn>1</mn><mo stretchy="false">}</mo><mo>≥</mo><mn>1</mn><mspace width=".35em"/><mo>|</mo><mspace width=".35em"/><mi>𝒒</mi><mo>,</mo><msubsup><mi>y</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msubsup><mo>,</mo><mo>…</mo><mo>,</mo><msubsup><mi>y</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow><mrow><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow></msubsup><mo>)</mo></mrow></math>
   </div>
+  <p class="text where">Here <math><mi>𝒒</mi></math> is the question, <math><msubsup><mi>y</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msubsup></math> is rollout <math><mi>i</mi></math> up to the cutoff of
+  <math><mi>T</mi></math> tokens, <math><mi>S</mi></math> is the set of the <math><mi>k</mi></math> rollouts kept out of <span><math><mi>N</mi></math>,</span> and
+  <math><mi>C</mi><mo stretchy="false">(</mo><msup><mi>y</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msup><mo stretchy="false">)</mo><mo>=</mo><mo form="prefix">+</mo><mn>1</mn></math> means that rollout <span><math><mi>i</mi></math>,</span> once run to completion, yields a correct answer.</p>
   <p class="text intro">Rollouts with similar representations tend to succeed or fail together, so we model
-  their outcomes jointly. With H the representations of the partial rollouts, rollout i is correct when
-  its score Z<sub>i</sub> is positive.</p>
+  their outcomes jointly with a latent score for each rollout.</p>
   <div class="equation" role="group" aria-label="Latent Gaussian model">
     <math><mi mathvariant="normal" class="bold">Z</mi><mo>=</mo><munder><mpadded height="1em" depth=".5em"><msub><mi>Q</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><mi>H</mi><mo stretchy="false">)</mo></mpadded><mtext>Rollout Quality</mtext></munder><mo>+</mo><munder><mpadded height="1em" depth=".5em"><msup><mi>H</mi><mo>⊤</mo></msup><mi mathvariant="normal" class="bold">f</mi></mpadded><mtext>Rollouts Correlation</mtext></munder><mo>+</mo><munder><mpadded height="1em" depth=".5em"><mi mathvariant="normal" class="bold">m</mi></mpadded><mtext>Outcome Noise</mtext></munder></math>
   </div>
+  <p class="text where">Here <math><mi>H</mi><mo>=</mo><mo stretchy="false">[</mo><msub><mi>h</mi><mn>1</mn></msub><mo>,</mo><mo>…</mo><mo>,</mo><msub><mi>h</mi><mi>N</mi></msub><mo stretchy="false">]</mo></math> collects the
+  representations of the partial rollouts and <math><msub><mi>Q</mi><mi>θ</mi></msub></math> is a learnable mapping that predicts the quality of
+  each rollout. The term <math><msup><mi>H</mi><mo>⊤</mo></msup><mi mathvariant="normal" class="bold">f</mi></math> with <math><mi mathvariant="normal" class="bold">f</mi><mo>∼</mo><mi>𝒩</mi><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><msub><mi>I</mi><mi>d</mi></msub><mo stretchy="false">)</mo></math> is a random effect shared by
+  rollouts with similar representations, and <math><mi mathvariant="normal" class="bold">m</mi><mo>∼</mo><mi>𝒩</mi><mo stretchy="false">(</mo><mn>0</mn><mo>,</mo><msub><mi>I</mi><mi>N</mi></msub><mo stretchy="false">)</mo></math> is noise specific to each rollout. Rollout
+  <math><mi>i</mi></math> is correct when its score <span><math><msub><mi mathvariant="normal" class="bold">Z</mi><mi>i</mi></msub><mo>≥</mo><mn>0</mn></math>.</span></p>
   <p class="text intro">Quality and diversity are then naturally balanced by the criterion itself.</p>
 </div></section>
 
