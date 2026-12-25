@@ -143,10 +143,9 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
 
 <main>
 <section><div class="wrap">
-  <h2>What is a rollout?</h2>
-  <p class="text intro">A rollout is one full solution written by the model, with all of its thoughts. A partial
-  rollout is the same trace cut off after T tokens, while the model is still thinking. We generate N partial
-  rollouts, keep k of them, and run only those to completion.</p>
+  <h2>Test-time pruning</h2>
+  <p class="text intro">The model generates N partial rollouts, which are its thoughts up to a cutoff of T
+  tokens. We keep k of them and run only those to completion.</p>
   <div class="traces">
     <p class="ask"><strong>Question</strong> The numbers 1, …, 2023 are ordered so that the differences between
     neighbors are a permutation of 1, …, 2022. Find the minimum value of the larger of the first and last
@@ -165,11 +164,10 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
 </div></section>
 
 <section id="demo"><div class="wrap">
-  <h2>Test-time pruning</h2>
-  <p class="text intro">The 128 partial rollouts of one held-out problem (<span id="model"></span>),
-  projected on the first two principal components of their representations at the cutoff T = 4,000.
-  Each policy keeps only k of the N rollouts, and the correctness of a rollout is not known to any of
-  them.</p>
+  <h2>Exploration versus exploitation</h2>
+  <p class="text intro">The Linear Probe keeps the rollouts with the best estimated quality, without
+  considering how close they are to each other. RepExp selects rollouts that are far from each other,
+  without considering their quality. PKTP addresses this trade-off directly by optimizing pass@k.</p>
   <div class="controls">
     <label>Problem <select id="problem"></select></label>
     <label><span>Rollouts kept, k = <output id="k-value">4</output></span>
@@ -183,8 +181,10 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
     <span>kept rollouts are ringed and numbered in pick order</span>
   </p>
   <p class="note muted" id="random"></p>
-  <p class="text note muted">The first two problems are illustrative examples, and the others are the first
-  held-out problem of each benchmark family.</p>
+  <p class="text note muted">The 128 partial rollouts of one held-out problem (<span id="model"></span>),
+  projected on the first two principal components of their representations at T = 4,000. The first two
+  problems are illustrative examples, and the others are the first held-out problem of each benchmark
+  family.</p>
 </div></section>
 
 <section><div class="wrap">
