@@ -1,0 +1,11 @@
+cff-version: 1.2.0
+message: If you use this code, please cite the paper.
+title: "Direct Pass@k Optimization for Thought Pruning: Balancing Quality and Diversity in Test-Time Reasoning"
+authors:
+  - {family-names: Salmani, given-names: Mahdi}
+  - {family-names: Javanmard, given-names: Adel}
+  - {family-names: Gupta, given-names: Devansh}
+  - {family-names: Razaviyayn, given-names: Meisam}
+identifiers:
+  - {type: other, value: "arXiv:2610.31667"}
+license: MIT

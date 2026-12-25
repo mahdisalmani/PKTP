@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pktp"
+version = "0.1.0"
+description = "Pass@k Thought Pruning: choose which partial reasoning rollouts to keep by optimizing pass@k directly"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+dependencies = ["numpy>=1.26", "torch>=2.4", "matplotlib>=3.8"]
+
+[project.optional-dependencies]
+# Rollout generation, judging and embedding. Pinned to the versions used for the paper.
+pipeline = ["torch==2.9.1", "vllm==0.15.0", "transformers==4.57.6", "datasets==4.5.0"]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[project.scripts]
+pktp = "pktp.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
+src = ["src"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B905"]  # zip(strict=)

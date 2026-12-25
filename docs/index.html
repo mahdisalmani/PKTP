@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PKTP: Pass@k Thought Pruning</title>
+<meta name="description" content="Choose which partial reasoning rollouts to keep by optimizing pass@k directly. ICLR 2027.">
+<style>
+:root {
+  color-scheme: light;
+  --page: #f6f4ee; --card: #fffefb; --ink: #22262e; --muted: #5f6470; --edge: #dcd8cc;
+  --right: #2f8f5b; --wrong: #c9ccd3; --on-right: #fff;
+  --linear: #2a6fb8; --repexp: #c8497c; --pktp: #a8842f;
+  --venue: #8a6a1c;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0f1420; --card: #161d2c; --ink: #eceef3; --muted: #a0a7b5; --edge: #2a3347;
+    --right: #43b57a; --wrong: #4c566b; --on-right: #0f1420;
+    --linear: #4a94e0; --repexp: #e0608f; --pktp: #b8902f;
+    --venue: #d9b04c;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--page); color: var(--ink);
+       font: 17px/1.6 Georgia, "Times New Roman", serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 56px 24px 72px; }
+h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.15; margin: 0 0 14px; max-width: 20ch; }
+h2 { font-size: 25px; margin: 56px 0 10px; }
+p { max-width: 68ch; }
+a { color: var(--linear); }
+.venue { margin: 0 0 10px; color: var(--venue); font-size: 21px; }
+.muted { color: var(--muted); }
+.links { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 0; }
+.links a { padding: 8px 18px; border: 1px solid var(--edge); border-radius: 8px;
+           background: var(--card); color: var(--ink); text-decoration: none; }
+.links a:hover { border-color: var(--pktp); }
+.controls { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: end; margin: 20px 0 14px; }
+label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+select, button { font: inherit; font-size: 15px; padding: 7px 12px; border-radius: 8px;
+                 border: 1px solid var(--edge); background: var(--card); color: var(--ink); }
+button { cursor: pointer; }
+input[type=range] { width: 210px; accent-color: var(--pktp); height: 36px; margin: 0; }
+output { color: var(--ink); font-weight: bold; }
+.panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 760px) { .panels { grid-template-columns: 1fr; } }
+.panel { background: var(--card); border: 1px solid var(--edge); border-top: 4px solid var(--c);
+         border-radius: 10px; padding: 14px 16px; margin: 0; }
+.panel h3 { margin: 0; font-size: 19px; }
+.panel svg { display: block; width: 100%; height: auto; margin: 8px 0; }
+.panel .result { margin: 0; font-size: 15px; }
+.dot { fill: var(--wrong); } .dot.right { fill: var(--right); }
+.kept circle { fill: var(--wrong); stroke: var(--c); stroke-width: 3; }
+.kept text { font: bold 12px Georgia, serif; text-anchor: middle; fill: var(--ink); }
+.kept.right circle { fill: var(--right); } .kept.right text { fill: var(--on-right); }
+.kept.new { animation: appear .3s ease-out; transform-box: fill-box; transform-origin: center; }
+@keyframes appear { from { opacity: 0; transform: scale(2.2); } }
+.key { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--muted);
+       margin: 14px 0 0; }
+.key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; }
+.figure { background: #fff; border: 1px solid var(--edge); border-radius: 10px; padding: 14px; }
+.figure img { display: block; width: 100%; height: auto; }
+pre { background: var(--card); border: 1px solid var(--edge); border-radius: 10px;
+      padding: 16px; overflow-x: auto; font-size: 14px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<main>
+<p class="venue">ICLR 2027</p>
+<h1>Keep the rollouts that solve the problem together</h1>
+<p>Sampling many solutions is expensive, so prune early: read the first tokens of each rollout, keep
+<em>k</em> of them, and finish only those. <strong>PKTP</strong> (Pass@k Thought Pruning) chooses
+the set most likely to contain a correct answer, so it wants rollouts that are good and that do not
+all fail together.</p>
+<p>Mahdi Salmani, Adel Javanmard, Devansh Gupta, and Meisam Razaviyayn<br>
+<strong>University of Southern California</strong></p>
+<nav class="links">
+  <a href="https://arxiv.org/abs/2610.31667">Paper</a>
+  <a href="https://github.com/mahdisalmani/PKTP">Code</a>
+  <a href="#demo">Try it</a>
+  <a href="#cite">Cite</a>
+</nav>
+
+<h2 id="demo">Prune a real pool</h2>
+<p>Each dot is one of 128 partial rollouts of DeepSeek-R1-Distill-Qwen-1.5B on one held-out problem,
+cut at 4,000 tokens. Nearby dots have similar hidden states. Your browser runs the three policies;
+none of them sees the colors.</p>
+<div class="controls">
+  <label>Problem <select id="problem"></select></label>
+  <label><span>Rollouts kept: k = <output id="k-value">4</output></span>
+    <input id="k" type="range" min="1" max="16" value="4"></label>
+  <button id="replay" type="button">Replay picks</button>
+  <button id="reroll" type="button">New random start for RepExp</button>
+</div>
+<div class="panels" id="panels"></div>
+<p class="key">
+  <span><i style="background:var(--right)"></i>finishes correct</span>
+  <span><i style="background:var(--wrong)"></i>finishes wrong</span>
+  <span>Numbered: kept rollouts, in pick order.</span>
+  <span id="random"></span>
+</p>
+<p class="muted">The first problem is an illustrative example; the others are the first held-out problem of each
+benchmark family. The map shows two principal components, so distances are approximate.</p>
+
+<h2>Results</h2>
+<p>Gain in pass@k over keeping <em>k</em> random rollouts, for eight reasoning models. Bands are one
+standard error over 20 repetitions of 8-fold cross-validation.</p>
+<div class="figure"><img src="assets/gains.png" width="2200" height="1030"
+  alt="Gain in pass@k over random pruning for eight models, comparing Linear Probe, RepExp and PKTP at k = 1, 2, 4, 8 and 16. All values are tabulated in RESULTS.md."></div>
+<p class="muted">All numbers, by model and benchmark:
+<a href="https://github.com/mahdisalmani/PKTP/blob/main/docs/RESULTS.md">RESULTS.md</a>.</p>
+
+<h2>Use it</h2>
+<pre><code>from pktp import QualityModel
+
+model = QualityModel.fit(H_train, y_train)   # hidden states [M, N, d], outcomes [M, N]
+order = model.select(H_pool, k=16)           # order[:4] is already the answer for k = 4</code></pre>
+
+<h2 id="cite">Cite</h2>
+<pre><code>@inproceedings{salmani2027pktp,
+  title     = {Direct Pass@$k$ Optimization for Thought Pruning: Balancing Quality
+               and Diversity in Test-Time Reasoning},
+  author    = {Salmani, Mahdi and Javanmard, Adel and Gupta, Devansh and Razaviyayn, Meisam},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027},
+  note      = {arXiv:2610.31667}
+}</code></pre>
+</main>
+<script src="algorithms.js"></script>
+<script src="demo-data.js"></script>
+<script>
+"use strict";
+const POLICIES = [
+  { name: "Linear Probe", note: "Highest predicted quality", color: "--linear" },
+  { name: "RepExp", note: "Most dissimilar", color: "--repexp" },
+  { name: "PKTP", note: "Best pass@k as a set", color: "--pktp" },
+];
+const $ = id => document.getElementById(id);
+const pools = DEMO.map(unpack);
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let start = null, orders = [], timer = 0;
+
+DEMO.forEach((p, i) => $("problem").add(new Option(p.label, i)));
+$("panels").innerHTML = POLICIES.map((p, i) => `
+  <figure class="panel" style="--c:var(${p.color})"><h3>${p.name}</h3>
+  <span class="muted">${p.note}</span><svg viewBox="0 0 300 260" role="img" id="map${i}"></svg>
+  <p class="result" id="result${i}"></p></figure>`).join("");
+
+function select() {
+  const p = pools[$("problem").value];
+  if (start === null) start = DEMO[$("problem").value].first;
+  orders = [linearProbe(p, 16), repexp(p, 16, start), pktp(p, 16)];
+  play();
+}
+
+// Reveal the picks one after another, up to the chosen k.
+function play() {
+  const k = Number($("k").value);
+  clearInterval(timer);
+  if (still.matches) return draw(k);
+  let shown = 0;
+  draw(0);
+  timer = setInterval(() => {
+    draw(++shown, true);
+    if (shown >= k) clearInterval(timer);
+  }, 700);
+}
+
+function draw(shown, animate = false) {
+  const p = pools[$("problem").value], k = Number($("k").value);
+  const at = p.xy.map(([x, y]) => [150 + 134 * x, 130 - 114 * y]);
+  const drawOrder = p.y.map((_, i) => i).sort((a, b) => p.y[a] - p.y[b]);   // correct on top
+  const dots = drawOrder.map(i => `<circle class="dot${p.y[i] ? " right" : ""}" cx="${at[i][0]}"
+    cy="${at[i][1]}" r="4"><title>finishes ${p.y[i] ? "correct" : "wrong"}</title></circle>`).join("");
+  $("k-value").textContent = k;
+  orders.forEach((order, i) => {
+    const kept = order.slice(0, shown), wins = kept.filter(j => p.y[j]).length;
+    $("map" + i).innerHTML = dots + kept.map((j, step) =>
+      `<g class="kept${p.y[j] ? " right" : ""}${animate && step === shown - 1 ? " new" : ""}">
+       <circle cx="${at[j][0]}" cy="${at[j][1]}" r="9.5"/>
+       <text x="${at[j][0]}" y="${at[j][1] + 4}">${step + 1}</text></g>`).join("");
+    $("map" + i).setAttribute("aria-label", `${POLICIES[i].name}: ${wins} of ${shown} kept are correct`);
+    const status = wins ? "Solved" : shown < k ? "Picking" : "Missed";
+    $("result" + i).innerHTML = `<strong>${status}</strong>: ` +
+      `${wins} of ${shown} kept rollout${shown === 1 ? "" : "s"} correct`;
+  });
+  const correct = p.y.reduce((a, b) => a + b);
+  $("random").textContent = `${correct} of ${p.n} are correct, so ${k} random picks ` +
+    `solve it ${(100 * randomPass(p, k)).toFixed(0)}% of the time.`;
+}
+
+$("problem").addEventListener("change", () => { start = null; select(); });
+$("k").addEventListener("input", () => { clearInterval(timer); draw(Number($("k").value)); });
+$("replay").addEventListener("click", play);
+$("reroll").addEventListener("click", () => { start = Math.floor(Math.random() * 128); select(); });
+select();
+</script>
+</body>
+</html>

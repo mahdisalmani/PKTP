@@ -1,0 +1,11 @@
+data/
+/results/*
+!/results/paper/
+__pycache__/
+*.egg-info/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.claude/settings.local.json
+CLAUDE.local.md
+build/
