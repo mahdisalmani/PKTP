@@ -3,130 +3,184 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PKTP: Pass@k Thought Pruning</title>
+<title>PKTP: Direct Pass@k Optimization for Thought Pruning</title>
 <meta name="description" content="Choose which partial reasoning rollouts to keep by optimizing pass@k directly. ICLR 2027.">
+<link rel="preload" href="fonts/bodoni-moda.woff2" as="font" type="font/woff2" crossorigin>
 <style>
+@font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda.woff2) format("woff2");
+             font-weight: 400 900; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url(fonts/source-sans-3.woff2) format("woff2");
+             font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Source Sans 3"; src: url(fonts/source-sans-3-italic.woff2) format("woff2");
+             font-weight: 200 900; font-style: italic; font-display: swap; }
 :root {
   color-scheme: light;
-  --page: #f6f4ee; --card: #fffefb; --ink: #22262e; --muted: #5f6470; --edge: #dcd8cc;
-  --right: #2f8f5b; --wrong: #c9ccd3; --on-right: #fff;
+  --ink: #16181d; --muted: #646973; --edge: #e6e4de; --gold: #8a6a1c;
+  --right: #2f8f5b; --wrong: #cfd2d8; --on-right: #fff;
   --linear: #2a6fb8; --repexp: #c8497c; --pktp: #a8842f;
-  --venue: #8a6a1c;
-}
-@media (prefers-color-scheme: dark) {
-  :root {
-    color-scheme: dark;
-    --page: #0f1420; --card: #161d2c; --ink: #eceef3; --muted: #a0a7b5; --edge: #2a3347;
-    --right: #43b57a; --wrong: #4c566b; --on-right: #0f1420;
-    --linear: #4a94e0; --repexp: #e0608f; --pktp: #b8902f;
-    --venue: #d9b04c;
-  }
+  --display: "Bodoni Moda", "Didot", Georgia, serif;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--page); color: var(--ink);
-       font: 17px/1.6 Georgia, "Times New Roman", serif; }
-main { max-width: 1080px; margin: 0 auto; padding: 56px 24px 72px; }
-h1 { font-size: clamp(30px, 5vw, 46px); line-height: 1.15; margin: 0 0 14px; max-width: 20ch; }
-h2 { font-size: 25px; margin: 56px 0 10px; }
-p { max-width: 68ch; }
-a { color: var(--linear); }
-.venue { margin: 0 0 10px; color: var(--venue); font-size: 21px; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: #fff; color: var(--ink);
+       font: 18px/1.65 "Source Sans 3", "Helvetica Neue", Arial, sans-serif; }
+a { color: var(--gold); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.wrap { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+.text { max-width: 740px; margin-left: auto; margin-right: auto; }
 .muted { color: var(--muted); }
-.links { display: flex; flex-wrap: wrap; gap: 10px; margin: 24px 0 0; }
-.links a { padding: 8px 18px; border: 1px solid var(--edge); border-radius: 8px;
-           background: var(--card); color: var(--ink); text-decoration: none; }
-.links a:hover { border-color: var(--pktp); }
-.controls { display: flex; flex-wrap: wrap; gap: 14px 28px; align-items: end; margin: 20px 0 14px; }
-label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
-select, button { font: inherit; font-size: 15px; padding: 7px 12px; border-radius: 8px;
-                 border: 1px solid var(--edge); background: var(--card); color: var(--ink); }
-button { cursor: pointer; }
-input[type=range] { width: 210px; accent-color: var(--pktp); height: 36px; margin: 0; }
-output { color: var(--ink); font-weight: bold; }
-.panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
-@media (max-width: 760px) { .panels { grid-template-columns: 1fr; } }
-.panel { background: var(--card); border: 1px solid var(--edge); border-top: 4px solid var(--c);
-         border-radius: 10px; padding: 14px 16px; margin: 0; }
-.panel h3 { margin: 0; font-size: 19px; }
-.panel svg { display: block; width: 100%; height: auto; margin: 8px 0; }
-.panel .result { margin: 0; font-size: 15px; }
+header.wrap { padding-top: 88px; padding-bottom: 68px; text-align: center; }
+.venue { margin: 0 0 22px; font: 500 21px var(--display); color: var(--gold); }
+h1 { margin: 0 auto; max-width: 21ch; font: 500 clamp(33px, 5.4vw, 60px)/1.14 var(--display);
+     letter-spacing: -.012em; text-wrap: balance; }
+.subtitle { margin: 20px auto 0; font: 400 clamp(18px, 2.3vw, 24px)/1.4 var(--display);
+            color: var(--muted); text-wrap: balance; }
+.authors { margin: 34px 0 2px; font-size: 20px; }
+.authors span { white-space: nowrap; }
+.links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 34px; }
+.links a, button { display: inline-flex; align-items: center; gap: 9px; cursor: pointer;
+                   font: 600 17px/1 "Source Sans 3", Arial, sans-serif; border-radius: 999px; }
+.links a { padding: 14px 24px; background: var(--ink); color: #fff; text-decoration: none;
+           transition: background .2s; }
+.links a:hover { background: var(--gold); }
+.links svg { width: 19px; height: 19px; fill: currentColor; }
+.links svg.line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
+                  stroke-linejoin: round; }
+section { padding: 68px 0; border-top: 1px solid var(--edge); }
+h2 { margin: 0 0 18px; font: 500 36px/1.2 var(--display); text-align: center; }
+.intro { text-align: center; margin-top: 0; }
+.controls { display: flex; flex-wrap: wrap; justify-content: center; align-items: end;
+            gap: 16px 34px; margin: 32px 0 28px; }
+label { display: grid; gap: 5px; font-size: 15px; color: var(--muted); }
+select, button { height: 42px; padding: 0 18px; border: 1px solid #c9c6bd; background: #fff;
+                 color: var(--ink); }
+select { font: 400 16px "Source Sans 3", Arial, sans-serif; border-radius: 999px; }
+button { font-size: 16px; }
+button:hover, select:hover { border-color: var(--gold); }
+input[type=range] { width: 220px; height: 42px; margin: 0; accent-color: var(--ink); }
+output { color: var(--ink); font-weight: 700; }
+.panels { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+.panel { margin: 0; padding: 22px 22px 18px; border: 1px solid var(--edge); border-radius: 14px;
+         text-align: center; }
+.panel:last-child { border-color: var(--pktp); box-shadow: 0 14px 44px rgba(138, 106, 28, .13); }
+.panel h3 { margin: 0; font: 500 25px/1.25 var(--display); }
+.panel h3::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 10px;
+                    border-radius: 50%; background: var(--c); vertical-align: .1em; }
+.panel .muted { font-size: 16px; }
+.panel svg { display: block; width: 100%; height: auto; margin: 12px 0 10px; }
+.panel .result { margin: 0; font-size: 17px; }
+@media (max-width: 800px) {
+  .panels { grid-template-columns: 1fr; }
+  header.wrap { padding-top: 52px; padding-bottom: 46px; } section { padding: 48px 0; } body { font-size: 17px; }
+}
 .dot { fill: var(--wrong); } .dot.right { fill: var(--right); }
 .kept circle { fill: var(--wrong); stroke: var(--c); stroke-width: 3; }
-.kept text { font: bold 12px Georgia, serif; text-anchor: middle; fill: var(--ink); }
+.kept text { font: 700 12px "Source Sans 3", Arial, sans-serif; text-anchor: middle; fill: var(--ink); }
 .kept.right circle { fill: var(--right); } .kept.right text { fill: var(--on-right); }
 .kept.new { animation: appear .3s ease-out; transform-box: fill-box; transform-origin: center; }
 @keyframes appear { from { opacity: 0; transform: scale(2.2); } }
-.key { display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 14px; color: var(--muted);
-       margin: 14px 0 0; }
-.key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 6px; }
-.figure { background: #fff; border: 1px solid var(--edge); border-radius: 10px; padding: 14px; }
-.figure img { display: block; width: 100%; height: auto; }
-pre { background: var(--card); border: 1px solid var(--edge); border-radius: 10px;
-      padding: 16px; overflow-x: auto; font-size: 14px; line-height: 1.5; }
+.key { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 26px; margin: 24px 0 0;
+       font-size: 16px; color: var(--muted); }
+.key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; }
+.note { margin-top: 14px; font-size: 16px; text-align: center; }
+.plot { display: block; width: 100%; height: auto; margin-top: 34px; }
+.code { position: relative; }
+.code button { position: absolute; top: 12px; right: 12px; height: 34px; padding: 0 15px; font-size: 15px; }
+pre { margin: 24px 0 0; padding: 26px; overflow-x: auto; background: #faf9f6; border-radius: 14px;
+      font: 14.5px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+#cite pre { padding-top: 58px; }
+footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-size: 16px; }
 </style>
 </head>
 <body>
+<header class="wrap">
+  <p class="venue">ICLR 2027</p>
+  <h1>Direct Pass@k Optimization for Thought Pruning</h1>
+  <p class="subtitle">Balancing Quality and Diversity in Test-Time Reasoning</p>
+  <p class="authors"><span>Mahdi Salmani</span>, <span>Adel Javanmard</span>, <span>Devansh Gupta</span>,
+  and <span>Meisam Razaviyayn</span></p>
+  <p class="muted" style="margin:0">University of Southern California</p>
+  <nav class="links" aria-label="Resources">
+    <a href="https://arxiv.org/abs/2610.31667"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8423 0a1.0037 1.0037 0 0 0-.922.6078c-.1536.3687-.0438.6275.2938 1.1113l6.9185 8.3597-1.0223 1.1058a1.0393 1.0393 0 0 0 .003 1.4229l1.2292 1.3135-5.4391 6.4444c-.2803.299-.4538.823-.2971 1.1986a1.0253 1.0253 0 0 0 .9585.635.9133.9133 0 0 0 .6891-.3405l5.783-6.126 7.4902 8.0051a.8527.8527 0 0 0 .6835.2597.9575.9575 0 0 0 .8777-.6138c.1577-.377-.017-.7502-.306-1.1407l-7.0518-8.3418 1.0632-1.13a.9626.9626 0 0 0 .0089-1.3165L4.6336.4639s-.3733-.4535-.768-.463zm0 .272h.0166c.2179.0052.4874.2715.5644.3639l.005.006.0052.0055 10.169 10.9905a.6915.6915 0 0 1-.0072.945l-1.0666 1.133-1.4982-1.7724-8.5994-10.39c-.3286-.472-.352-.6183-.2592-.841a.7307.7307 0 0 1 .6704-.4401Zm14.341 1.5701a.877.877 0 0 0-.6554.2418l-5.6962 6.1584 1.6944 1.8319 5.3089-6.5138c.3251-.4335.479-.6603.3247-1.0292a1.1205 1.1205 0 0 0-.9763-.689zm-7.6557 12.2823 1.3186 1.4135-5.7864 6.1295a.6494.6494 0 0 1-.4959.26.7516.7516 0 0 1-.706-.4669c-.1119-.2682.0359-.6864.2442-.9083l.0051-.0055.0047-.0055z"/></svg>arXiv</a>
+    <a href="https://github.com/mahdisalmani/PKTP"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>Code</a>
+    <a href="#demo"><svg viewBox="0 0 24 24" aria-hidden="true" class="line"><path d="M7 4.5v15l12-7.5z"/></svg>Demo</a>
+    <a href="#cite"><svg viewBox="0 0 24 24" aria-hidden="true" class="line"><path d="M9 7H5v5h4v1c0 2-1 3-3 4M19 7h-4v5h4v1c0 2-1 3-3 4"/></svg>BibTeX</a>
+  </nav>
+</header>
+
 <main>
-<p class="venue">ICLR 2027</p>
-<h1>Keep the rollouts that solve the problem together</h1>
-<p>Sampling many solutions is expensive, so prune early: read the first tokens of each rollout, keep
-<em>k</em> of them, and finish only those. <strong>PKTP</strong> (Pass@k Thought Pruning) chooses
-the set most likely to contain a correct answer, so it wants rollouts that are good and that do not
-all fail together.</p>
-<p>Mahdi Salmani, Adel Javanmard, Devansh Gupta, and Meisam Razaviyayn<br>
-<strong>University of Southern California</strong></p>
-<nav class="links">
-  <a href="https://arxiv.org/abs/2610.31667">Paper</a>
-  <a href="https://github.com/mahdisalmani/PKTP">Code</a>
-  <a href="#demo">Try it</a>
-  <a href="#cite">Cite</a>
-</nav>
+<section id="demo"><div class="wrap">
+  <h2>Which rollouts would you keep?</h2>
+  <p class="text intro">Each dot is one of 128 partial rollouts of <span id="model"></span> on one held-out
+  problem, cut at 4,000 tokens. Nearby dots have similar hidden states. Your browser runs the three
+  policies, and none of them sees the colors.</p>
+  <div class="controls">
+    <label>Problem <select id="problem"></select></label>
+    <label><span>Rollouts kept: k = <output id="k-value">4</output></span>
+      <input id="k" type="range" min="1" max="16" value="4"></label>
+    <button id="replay" type="button">Replay picks</button>
+  </div>
+  <div class="panels" id="panels"></div>
+  <p class="key">
+    <span><i style="background:var(--right)"></i>finishes correct</span>
+    <span><i style="background:var(--wrong)"></i>finishes wrong</span>
+    <span>Numbered: kept rollouts, in pick order</span>
+  </p>
+  <p class="note muted" id="random"></p>
+  <p class="text note muted">The first two problems are illustrative examples; the others are the first
+  held-out problem of each benchmark family. The map shows two principal components, so distances are
+  approximate.</p>
+</div></section>
 
-<h2 id="demo">Prune a real pool</h2>
-<p>Each dot is one of 128 partial rollouts of DeepSeek-R1-Distill-Qwen-1.5B on one held-out problem,
-cut at 4,000 tokens. Nearby dots have similar hidden states. Your browser runs the three policies;
-none of them sees the colors.</p>
-<div class="controls">
-  <label>Problem <select id="problem"></select></label>
-  <label><span>Rollouts kept: k = <output id="k-value">4</output></span>
-    <input id="k" type="range" min="1" max="16" value="4"></label>
-  <button id="replay" type="button">Replay picks</button>
-  <button id="reroll" type="button">New random start for RepExp</button>
-</div>
-<div class="panels" id="panels"></div>
-<p class="key">
-  <span><i style="background:var(--right)"></i>finishes correct</span>
-  <span><i style="background:var(--wrong)"></i>finishes wrong</span>
-  <span>Numbered: kept rollouts, in pick order.</span>
-  <span id="random"></span>
-</p>
-<p class="muted">The first problem is an illustrative example; the others are the first held-out problem of each
-benchmark family. The map shows two principal components, so distances are approximate.</p>
+<section><div class="wrap">
+  <h2>The idea</h2>
+  <div class="text">
+  <p>Sampling many solutions is expensive, so prune early: read the first tokens of each rollout, keep
+  <em>k</em> of them, and finish only those. Ranking by quality keeps near-copies that fail together.
+  Maximizing diversity spends the budget on outliers.</p>
+  <p><strong>PKTP</strong> (Pass@k Thought Pruning) optimizes pass@k itself: the probability that at
+  least one kept rollout is correct. Quality and diversity are then balanced by the objective, with no
+  trade-off to tune by hand, and a single greedy pass answers every <em>k</em>.</p>
+  </div>
+</div></section>
 
-<h2>Results</h2>
-<p>Gain in pass@k over keeping <em>k</em> random rollouts, for eight reasoning models. Bands are one
-standard error over 20 repetitions of 8-fold cross-validation.</p>
-<div class="figure"><img src="assets/gains.png" width="2200" height="1030"
-  alt="Gain in pass@k over random pruning for eight models, comparing Linear Probe, RepExp and PKTP at k = 1, 2, 4, 8 and 16. All values are tabulated in RESULTS.md."></div>
-<p class="muted">All numbers, by model and benchmark:
-<a href="https://github.com/mahdisalmani/PKTP/blob/main/docs/RESULTS.md">RESULTS.md</a>.</p>
+<section><div class="wrap">
+  <h2>Results</h2>
+  <p class="text intro">Gain in pass@k over keeping <em>k</em> random rollouts, for eight reasoning models.
+  Bands are one standard error over 20 repetitions of 8-fold cross-validation.</p>
+  <img class="plot" src="assets/gains.png" width="2200" height="1030"
+  alt="Gain in pass@k over random pruning for eight models, comparing Linear Probe, RepExp and PKTP at k = 1, 2, 4, 8 and 16. All values are tabulated in RESULTS.md.">
+  <p class="note"><a href="https://github.com/mahdisalmani/PKTP/blob/main/docs/RESULTS.md">All numbers, by
+  model and benchmark</a></p>
+</div></section>
 
-<h2>Use it</h2>
-<pre><code>from pktp import QualityModel
+<section><div class="wrap"><div class="text">
+  <h2>Use it</h2>
+  <pre><code>from pktp import QualityModel
 
-model = QualityModel.fit(H_train, y_train)   # hidden states [M, N, d], outcomes [M, N]
-order = model.select(H_pool, k=16)           # order[:4] is already the answer for k = 4</code></pre>
+# hidden states [M, N, d], outcomes [M, N]
+model = QualityModel.fit(H_train, y_train)
 
-<h2 id="cite">Cite</h2>
-<pre><code>@inproceedings{salmani2027pktp,
-  title     = {Direct Pass@$k$ Optimization for Thought Pruning: Balancing Quality
-               and Diversity in Test-Time Reasoning},
-  author    = {Salmani, Mahdi and Javanmard, Adel and Gupta, Devansh and Razaviyayn, Meisam},
+# picks are nested: order[:4] is the answer for k = 4
+order = model.select(H_pool, k=16)</code></pre>
+</div></div></section>
+
+<section id="cite"><div class="wrap"><div class="text">
+  <h2>BibTeX</h2>
+  <div class="code"><button id="copy" type="button">Copy</button>
+  <pre><code id="bibtex">@inproceedings{salmani2027pktp,
+  title     = {Direct Pass@$k$ Optimization for Thought Pruning:
+               Balancing Quality and Diversity in Test-Time Reasoning},
+  author    = {Salmani, Mahdi and Javanmard, Adel and
+               Gupta, Devansh and Razaviyayn, Meisam},
   booktitle = {International Conference on Learning Representations},
   year      = {2027},
   note      = {arXiv:2610.31667}
-}</code></pre>
+}</code></pre></div>
+</div></div></section>
 </main>
+<footer class="wrap muted">Code under the MIT license</footer>
 <script src="algorithms.js"></script>
 <script src="demo-data.js"></script>
 <script>
@@ -139,7 +193,7 @@ const POLICIES = [
 const $ = id => document.getElementById(id);
 const pools = DEMO.map(unpack);
 const still = matchMedia("(prefers-reduced-motion: reduce)");
-let start = null, orders = [], timer = 0;
+let orders = [], timer = 0;
 
 DEMO.forEach((p, i) => $("problem").add(new Option(p.label, i)));
 $("panels").innerHTML = POLICIES.map((p, i) => `
@@ -149,8 +203,8 @@ $("panels").innerHTML = POLICIES.map((p, i) => `
 
 function select() {
   const p = pools[$("problem").value];
-  if (start === null) start = DEMO[$("problem").value].first;
-  orders = [linearProbe(p, 16), repexp(p, 16, start), pktp(p, 16)];
+  $("model").textContent = DEMO[$("problem").value].model;
+  orders = [linearProbe(p, 16), repexp(p, 16, DEMO[$("problem").value].first), pktp(p, 16)];
   play();
 }
 
@@ -190,10 +244,19 @@ function draw(shown, animate = false) {
     `solve it ${(100 * randomPass(p, k)).toFixed(0)}% of the time.`;
 }
 
-$("problem").addEventListener("change", () => { start = null; select(); });
+$("problem").addEventListener("change", select);
 $("k").addEventListener("input", () => { clearInterval(timer); draw(Number($("k").value)); });
 $("replay").addEventListener("click", play);
-$("reroll").addEventListener("click", () => { start = Math.floor(Math.random() * 128); select(); });
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText($("bibtex").textContent);
+    $("copy").textContent = "Copied";
+  } catch {
+    getSelection().selectAllChildren($("bibtex"));
+    $("copy").textContent = "Press Ctrl+C";
+  }
+  setTimeout(() => { $("copy").textContent = "Copy"; }, 1800);
+});
 select();
 </script>
 </body>

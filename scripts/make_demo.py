@@ -1,11 +1,11 @@
 """Build docs/demo-data.js (the project page's pools) and the README hero images.
 
-    python scripts/make_demo.py            # needs data/embeddings/r1d-1.5b
+    python scripts/make_demo.py      # needs data/embeddings of r1d-1.5b and qwen3-1.7b
 
-The first pool, EXAMPLE, is an illustrative example, picked for how clearly it shows the policies'
-behavior: the Linear Probe keeps a cluster and RepExp keeps outliers. RepExp's first pick is random;
-FIRST is one of the 78% of first picks from which it misses at k = 4. The other pools are the first
-held-out problem of each benchmark family in fold 0.
+EXAMPLES are illustrative, picked for how clearly they show the policies' behavior: the Linear Probe
+keeps a cluster, RepExp spreads to the edges, and PKTP recovers from a wrong first pick. RepExp's
+first pick is random; `first` is one of those from which it misses at k = 4 (75% and 89% of all
+first picks). The other pools are the first held-out problem of each benchmark family in fold 0.
 """
 import base64
 import json
@@ -17,11 +17,14 @@ import torch
 from pktp.crossval import FOLD_SEED, JOINT_SEED, PROBE_SEED, assign_folds
 from pktp.data import load_pools
 from pktp.model import cosine_gram, fit_joint, fit_probe
-from pktp.registry import FAMILIES
+from pktp.registry import FAMILIES, MODELS
 from pktp.selection import linear_probe_order, pktp_order, repexp_order
 
 TAG = "r1d-1.5b"
-EXAMPLE, REPETITION, FIRST = "omniL7-95", 1, 70
+EXAMPLES = [  # label, model, repetition, problem, RepExp's first pick
+    ("Example 1 (RIMO-N)", "qwen3-1.7b", 1, "rimo_n-2", 1),
+    ("Example 2 (AIME 2025)", "r1d-1.5b", 1, "aime2025-8", 2)]
+HERO = "aime2025-8"
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 THEMES = {"light": dict(ink="#22262e", muted="#6a6f7a", card="#fbfaf7", edge="#dcd9d0",
                         right="#2f8f5b", wrong="#c9ccd3", on_right="#ffffff",
@@ -50,9 +53,9 @@ def fold_pools(pools, rep, k, wanted, first=0):
             q_probe, q_joint = (net(h).squeeze(-1).double() for net in (probe, joint))
         gram, norm = cosine_gram(h), h.double().norm(dim=1)
         raw = gram * norm[:, None] * norm[None]
-        # The map: first two principal components of the unit-length representations.
+        # The map: first two principal components of the standardized representations.
         left, scale, _ = torch.linalg.svd(
-            gram - gram.mean(0) - gram.mean(1)[:, None] + gram.mean())
+            raw - raw.mean(0) - raw.mean(1)[:, None] + raw.mean())
         xy = (left[:, :2] * scale[:2].sqrt()).numpy()
         low, high = xy.min(0), xy.max(0)
         orders = [linear_probe_order(q_probe[None], 16)[0].tolist(),
@@ -66,16 +69,18 @@ def fold_pools(pools, rep, k, wanted, first=0):
 
 
 def pools_for_demo():
+    for label, tag, rep, problem, first in EXAMPLES:
+        pools = load_pools(tag)
+        row = int(np.flatnonzero(pools.problem_id == problem)[0])
+        k = assign_folds(pools.dataset, 8, FOLD_SEED + rep)[row]
+        for record in fold_pools(pools, rep, k, [(label, row)], first):
+            yield record | {"model": MODELS[tag].name}
     pools = load_pools(TAG)
-    fold = assign_folds(pools.dataset, 8, FOLD_SEED + REPETITION)
-    example = int(np.flatnonzero(pools.problem_id == EXAMPLE)[0])
-    yield from fold_pools(pools, REPETITION, fold[example],
-                          [("Example (Omni-MATH)", example)], FIRST)
     fold = assign_folds(pools.dataset, 8, FOLD_SEED)
     firsts = [(family, np.flatnonzero((fold == 0) & np.isin(pools.dataset, members)))
               for family, members in FAMILIES.items()]
-    yield from fold_pools(pools, 0, 0, [(family, rows[0]) for family, rows in firsts
-                                           if len(rows)])
+    for record in fold_pools(pools, 0, 0, [(f, rows[0]) for f, rows in firsts if len(rows)]):
+        yield record | {"model": MODELS[TAG].name}
 
 
 def hero(problem, theme):
@@ -131,8 +136,9 @@ def main():
         wins = [sum(p["y"][i] for i in order[:4]) for order in p["orders"]]
         print(f"{p['id']}: {sum(p['y'])}/128 correct; correct among 4 kept by probe, repexp, "
               f"pktp: {wins}")
+    example = next(p for p in problems if p["id"] == HERO)
     for theme in THEMES:
-        (DOCS / "assets" / f"hero-{theme}.svg").write_text(hero(problems[0], theme))
+        (DOCS / "assets" / f"hero-{theme}.svg").write_text(hero(example, theme))
 
 
 if __name__ == "__main__":

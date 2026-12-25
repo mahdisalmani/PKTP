@@ -24,7 +24,7 @@ Mahdi Salmani, Adel Javanmard, Devansh Gupta, and Meisam Razaviyayn
   <img alt="Three maps of the same 128 partial rollouts, showing which 4 are kept by Linear Probe, RepExp and PKTP" src="docs/assets/hero-light.svg" width="900">
 </picture>
 
-<sub>Example: a real held-out problem (Omni-MATH, DeepSeek-R1-Distill-Qwen-1.5B).</sub>
+<sub>Example: a real held-out problem (AIME 2025, DeepSeek-R1-Distill-Qwen-1.5B).</sub>
 
 </div>
 
