@@ -16,6 +16,7 @@ Mahdi Salmani, Adel Javanmard, Devansh Gupta, and Meisam Razaviyayn
 
 [Paper](https://arxiv.org/abs/2610.31667) ·
 [Interactive demo](https://mahdisalmani.github.io/PKTP/) ·
+[Data](https://huggingface.co/datasets/salmanis/PKTP-embeddings) ·
 [Results](docs/RESULTS.md) ·
 [Reproduce](docs/REPRODUCING.md)
 
