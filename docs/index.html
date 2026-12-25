@@ -96,6 +96,13 @@ output { color: var(--ink); font-weight: 700; }
 .ask { max-width: 740px; margin: 0 auto 26px; padding: 16px 24px; border: 1px solid var(--edge);
        border-radius: 14px; text-align: center; font-size: 17px; }
 .ask strong { display: block; color: var(--gold); }
+.one { max-width: 740px; }
+.traces.one q { display: block; border-radius: 12px; }
+.cut { display: flex; align-items: center; gap: 14px; margin: 14px 0; color: var(--gold); font-weight: 700;
+       font-size: 16px; text-align: center; }
+.cut::before, .cut::after { content: ""; flex: 1; border-top: 2px dashed var(--gold); }
+.cut ~ q { color: #737884; }
+.final { margin: 16px 0 0; text-align: center; font-size: 17px; }
 .heads, .traces li { display: grid; grid-template-columns: 64% 36%; }
 .heads { position: relative; padding-bottom: 8px; font-size: 16px; color: var(--muted); }
 .heads span:nth-child(2) { position: absolute; left: 64%; transform: translateX(-50%); bottom: 8px;
@@ -152,14 +159,30 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
 
 <main>
 <section><div class="wrap">
+  <h2>What is a rollout?</h2>
+  <p class="text intro">A rollout is one full solution written by the model, with all of its thoughts. A partial
+  rollout is the same trace cut off after T tokens, while the model is still thinking.</p>
+  <div class="traces one">
+    <p class="ask"><strong>Question</strong> The numbers 1, …, 2023 are ordered so that the differences between
+    neighbors are a permutation of 1, …, 2022. Find the minimum value of the larger of the first and last
+    numbers.</p>
+    <q>Okay, so I need to find the minimum value of the maximum between the first element and the last element&nbsp;…</q>
+    <q>…&nbsp;my previous mistake was thinking that the sum of the differences equals the difference between the first and last elements&nbsp;…</q>
+    <p class="cut"><span>Cutoff T, the partial rollout ends here</span></p>
+    <q>…&nbsp;But I don't know if that helps directly.&nbsp;…</q>
+    <q>…&nbsp;Therefore, after all this thinking, I believe the answer is 507.&nbsp;…</q>
+    <p class="final"><span class="answer right">507 ✓</span></p>
+  </div>
+  <p class="text note muted">Excerpts from one rollout of Qwen3-1.7B, which is 16,394 tokens long. The cutoff is
+  T = 4,000.</p>
+</div></section>
+
+<section><div class="wrap">
   <h2>Test-time pruning</h2>
   <p class="text intro">Running every rollout to completion and verifying all of them is expensive. Instead,
   the model generates N partial rollouts, which are its thoughts up to a cutoff of T tokens. We prune most
   of them, and only the k most promising ones are completed and verified.</p>
   <div class="traces">
-    <p class="ask"><strong>Question</strong> The numbers 1, …, 2023 are ordered so that the differences between
-    neighbors are a permutation of 1, …, 2022. Find the minimum value of the larger of the first and last
-    numbers.</p>
     <div class="heads"><span>Thoughts so far</span><span>Cutoff T</span><span>Run to completion</span></div>
     <ul>
     <li class="kept-row"><q>…&nbsp;Wait, perhaps there's a different pattern. Let me think again.&nbsp;…</q><div class="rest"><span class="run"></span><span class="answer">1012 ✗</span></div></li>
@@ -169,7 +192,7 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
     <li class="kept-row"><q>…&nbsp;But if the permutation starts at 1 and ends at 2023, then the difference between 1 and 2023&nbsp;…</q><div class="rest"><span class="run"></span><span class="answer right">507 ✓</span></div></li>
     </ul>
   </div>
-  <p class="text note muted">Excerpts from five of the 128 rollouts of Qwen3-1.7B on Example 1 below, kept or
+  <p class="text note muted">Excerpts from five of the 128 rollouts of Qwen3-1.7B on the same question, Example 1 below, kept or
   pruned by PKTP with k = 4. The correct answer is 507.</p>
 </div></section>
 
