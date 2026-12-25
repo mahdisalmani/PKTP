@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PKTP: Direct Pass@k Optimization for Thought Pruning</title>
-<meta name="description" content="Choose which partial reasoning rollouts to keep by optimizing pass@k directly. ICLR 2027.">
+<title>Direct Pass@k Optimization for Thought Pruning</title>
+<meta name="description" content="PKTP is a pruning framework that chooses the kept rollouts by maximizing pass@k directly. ICLR 2027.">
 <link rel="preload" href="fonts/bodoni-moda.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda.woff2) format("woff2");
@@ -84,6 +84,7 @@ output { color: var(--ink); font-weight: 700; }
        font-size: 16px; color: var(--muted); }
 .key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; }
 .note { margin-top: 14px; font-size: 16px; text-align: center; }
+.plot + .text { margin-top: 30px; }
 .plot { display: block; width: 100%; height: auto; margin-top: 34px; }
 .code { position: relative; }
 .code button { position: absolute; top: 12px; right: 12px; height: 34px; padding: 0 15px; font-size: 15px; }
@@ -111,58 +112,79 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
 
 <main>
 <section id="demo"><div class="wrap">
-  <h2>Which rollouts would you keep?</h2>
-  <p class="text intro">Each dot is one of 128 partial rollouts of <span id="model"></span> on one held-out
-  problem, cut at 4,000 tokens. Nearby dots have similar hidden states. Your browser runs the three
-  policies, and none of them sees the colors.</p>
+  <h2>Test-time pruning</h2>
+  <p class="text intro">The 128 partial rollouts of one held-out problem (<span id="model"></span>),
+  projected on the first two principal components of their representations at the cutoff T = 4,000.
+  Each policy keeps only k of the N rollouts, and the correctness of a rollout is not known to any of
+  them.</p>
   <div class="controls">
     <label>Problem <select id="problem"></select></label>
-    <label><span>Rollouts kept: k = <output id="k-value">4</output></span>
+    <label><span>Rollouts kept, k = <output id="k-value">4</output></span>
       <input id="k" type="range" min="1" max="16" value="4"></label>
     <button id="replay" type="button">Replay picks</button>
   </div>
   <div class="panels" id="panels"></div>
   <p class="key">
-    <span><i style="background:var(--right)"></i>finishes correct</span>
-    <span><i style="background:var(--wrong)"></i>finishes wrong</span>
-    <span>Numbered: kept rollouts, in pick order</span>
+    <span><i style="background:var(--right)"></i>correct rollouts</span>
+    <span><i style="background:var(--wrong)"></i>wrong rollouts</span>
+    <span>kept rollouts are ringed and numbered in pick order</span>
   </p>
   <p class="note muted" id="random"></p>
-  <p class="text note muted">The first two problems are illustrative examples; the others are the first
-  held-out problem of each benchmark family. The map shows two principal components, so distances are
-  approximate.</p>
+  <p class="text note muted">The first two problems are illustrative examples, and the others are the first
+  held-out problem of each benchmark family.</p>
 </div></section>
 
 <section><div class="wrap">
-  <h2>The idea</h2>
+  <h2>Abstract</h2>
   <div class="text">
-  <p>Sampling many solutions is expensive, so prune early: read the first tokens of each rollout, keep
-  <em>k</em> of them, and finish only those. Ranking by quality keeps near-copies that fail together.
-  Maximizing diversity spends the budget on outliers.</p>
-  <p><strong>PKTP</strong> (Pass@k Thought Pruning) optimizes pass@k itself: the probability that at
-  least one kept rollout is correct. Quality and diversity are then balanced by the objective, with no
-  trade-off to tune by hand, and a single greedy pass answers every <em>k</em>.</p>
+  <p>Test-time scaling has emerged as a key inference strategy for reasoning models, where a model
+  generates a large number of candidate solutions in the hope of finding at least one correct
+  solution. Running all candidate solutions to completion can be computationally demanding, so
+  recent work prunes the candidate pool after generating only a short prefix, committing further
+  computation only to the surviving candidates. Existing pruning strategies divide broadly into two
+  categories. Quality-based methods assign a score to each partial solution and discard those
+  predicted to ultimately lead to an incorrect final solution, while diversity-based methods select
+  partial solutions that follow different reasoning trajectories and are therefore likely to cover
+  different final solutions. The tension between these two objectives is an instance of exploration
+  versus exploitation, yet little to no prior work on pruning exposes this trade-off directly, let
+  alone optimizes it. In this paper, we introduce a pruning procedure that addresses this trade-off
+  directly by optimizing pass@k over the selected solution pool. In particular, it chooses the pool
+  to maximize the probability that at least one of its partial solutions, when continued to
+  completion, yields a correct answer. Because this objective simultaneously rewards high-quality
+  partial solutions and penalizes redundancy among them, quality and diversity are naturally
+  balanced by the criterion itself rather than through separate ad-hoc design choices. On eight
+  open-weight reasoning models, our method outperforms existing quality-based and diversity-based
+  pruning strategies. The gains are particularly pronounced when the pruning procedure keeps a
+  moderate number of partial solutions for continued generation, highlighting the value of directly
+  balancing quality and diversity during pruning.</p>
   </div>
 </div></section>
 
 <section><div class="wrap">
   <h2>Results</h2>
-  <p class="text intro">Gain in pass@k over keeping <em>k</em> random rollouts, for eight reasoning models.
-  Bands are one standard error over 20 repetitions of 8-fold cross-validation.</p>
+  <p class="text intro">Gain in pass@k over random pruning. For every model, the pooled pass@k of each
+  pruning policy minus that of Random, in percentage points, as a function of the number k of rollouts
+  kept, with a band of one standard error.</p>
   <img class="plot" src="assets/gains.png" width="2200" height="1030"
   alt="Gain in pass@k over random pruning for eight models, comparing Linear Probe, RepExp and PKTP at k = 1, 2, 4, 8 and 16. All values are tabulated in RESULTS.md.">
-  <p class="note"><a href="https://github.com/mahdisalmani/PKTP/blob/main/docs/RESULTS.md">All numbers, by
-  model and benchmark</a></p>
+  <p class="text">PKTP outperforms both the Linear Probe and RepExp, and its advantage is clearest at moderate
+  k, where each baseline suffers from its own bias. Unlike the two baselines, PKTP also stays above Random
+  on every model for k ≥ 2, since it keeps the correctness signal of the probe while spreading the kept
+  rollouts over outcomes that are unlikely to fail together. The absolute numbers and the per-benchmark
+  breakdown are in the <a href="https://github.com/mahdisalmani/PKTP/blob/main/docs/RESULTS.md">full
+  results</a>.</p>
 </div></section>
 
 <section><div class="wrap"><div class="text">
-  <h2>Use it</h2>
+  <h2>Usage</h2>
+  <p>The latent model is trained only once and does not depend on k, and a single greedy pass yields a
+  nested sequence of subsets, so the budget k can be chosen online at inference time without retraining.</p>
   <pre><code>from pktp import QualityModel
 
 # hidden states [M, N, d], outcomes [M, N]
 model = QualityModel.fit(H_train, y_train)
 
-# picks are nested: order[:4] is the answer for k = 4
+# order[:4] is the kept set for k = 4
 order = model.select(H_pool, k=16)</code></pre>
 </div></div></section>
 
@@ -186,9 +208,9 @@ order = model.select(H_pool, k=16)</code></pre>
 <script>
 "use strict";
 const POLICIES = [
-  { name: "Linear Probe", note: "Highest predicted quality", color: "--linear" },
-  { name: "RepExp", note: "Most dissimilar", color: "--repexp" },
-  { name: "PKTP", note: "Best pass@k as a set", color: "--pktp" },
+  { name: "Linear Probe", note: "Pure exploitation", color: "--linear" },
+  { name: "RepExp", note: "Pure exploration", color: "--repexp" },
+  { name: "PKTP", note: "Optimizes pass@k directly", color: "--pktp" },
 ];
 const $ = id => document.getElementById(id);
 const pools = DEMO.map(unpack);
@@ -234,14 +256,12 @@ function draw(shown, animate = false) {
       `<g class="kept${p.y[j] ? " right" : ""}${animate && step === shown - 1 ? " new" : ""}">
        <circle cx="${at[j][0]}" cy="${at[j][1]}" r="9.5"/>
        <text x="${at[j][0]}" y="${at[j][1] + 4}">${step + 1}</text></g>`).join("");
-    $("map" + i).setAttribute("aria-label", `${POLICIES[i].name}: ${wins} of ${shown} kept are correct`);
-    const status = wins ? "Solved" : shown < k ? "Picking" : "Missed";
-    $("result" + i).innerHTML = `<strong>${status}</strong>: ` +
-      `${wins} of ${shown} kept rollout${shown === 1 ? "" : "s"} correct`;
+    $("map" + i).setAttribute("aria-label", `${POLICIES[i].name}, ${wins} of ${shown} kept rollouts are correct`);
+    $("result" + i).innerHTML = `<strong>${wins} of ${shown}</strong> kept rollouts are correct`;
   });
   const correct = p.y.reduce((a, b) => a + b);
-  $("random").textContent = `${correct} of ${p.n} are correct, so ${k} random picks ` +
-    `solve it ${(100 * randomPass(p, k)).toFixed(0)}% of the time.`;
+  $("random").textContent = `${correct} of the ${p.n} rollouts are correct, and Random with ` +
+    `k = ${k} keeps at least one of them ${(100 * randomPass(p, k)).toFixed(0)}% of the time.`;
 }
 
 $("problem").addEventListener("change", select);
