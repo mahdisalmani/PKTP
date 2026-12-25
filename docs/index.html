@@ -153,8 +153,9 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
 <main>
 <section><div class="wrap">
   <h2>Test-time pruning</h2>
-  <p class="text intro">The model generates N partial rollouts, which are its thoughts up to a cutoff of T
-  tokens. We keep k of them and run only those to completion.</p>
+  <p class="text intro">Running every rollout to completion and verifying all of them is expensive. Instead,
+  the model generates N partial rollouts, which are its thoughts up to a cutoff of T tokens. We prune most
+  of them, and only the k most promising ones are completed and verified.</p>
   <div class="traces">
     <p class="ask"><strong>Question</strong> The numbers 1, …, 2023 are ordered so that the differences between
     neighbors are a permutation of 1, …, 2022. Find the minimum value of the larger of the first and last
