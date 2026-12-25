@@ -84,6 +84,12 @@ output { color: var(--ink); font-weight: 700; }
        font-size: 16px; color: var(--muted); }
 .key i { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 7px; }
 .note { margin-top: 14px; font-size: 16px; text-align: center; }
+.equation { display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
+            gap: 10px 8px; margin: 28px 0 34px; font-size: clamp(15px, 4vw, 25px); }
+.equation .bold { font-weight: 700; }
+.equation mtext { padding-top: .4em; border-top: 2px solid var(--gold); font-family: "Source Sans 3", Arial, sans-serif;
+                  color: var(--muted); }
+.intro sub { line-height: 0; }
 .plot + .text { margin-top: 30px; }
 .plot { display: block; width: 100%; height: auto; margin-top: 34px; }
 .code { position: relative; }
@@ -135,29 +141,20 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
 </div></section>
 
 <section><div class="wrap">
-  <h2>Abstract</h2>
-  <div class="text">
-  <p>Test-time scaling has emerged as a key inference strategy for reasoning models, where a model
-  generates a large number of candidate solutions in the hope of finding at least one correct
-  solution. Running all candidate solutions to completion can be computationally demanding, so
-  recent work prunes the candidate pool after generating only a short prefix, committing further
-  computation only to the surviving candidates. Existing pruning strategies divide broadly into two
-  categories. Quality-based methods assign a score to each partial solution and discard those
-  predicted to ultimately lead to an incorrect final solution, while diversity-based methods select
-  partial solutions that follow different reasoning trajectories and are therefore likely to cover
-  different final solutions. The tension between these two objectives is an instance of exploration
-  versus exploitation, yet little to no prior work on pruning exposes this trade-off directly, let
-  alone optimizes it. In this paper, we introduce a pruning procedure that addresses this trade-off
-  directly by optimizing pass@k over the selected solution pool. In particular, it chooses the pool
-  to maximize the probability that at least one of its partial solutions, when continued to
-  completion, yields a correct answer. Because this objective simultaneously rewards high-quality
-  partial solutions and penalizes redundancy among them, quality and diversity are naturally
-  balanced by the criterion itself rather than through separate ad-hoc design choices. On eight
-  open-weight reasoning models, our method outperforms existing quality-based and diversity-based
-  pruning strategies. The gains are particularly pronounced when the pruning procedure keeps a
-  moderate number of partial solutions for continued generation, highlighting the value of directly
-  balancing quality and diversity during pruning.</p>
+  <h2>Main idea</h2>
+  <p class="text intro">We keep the k partial rollouts that are most likely to contain a correct one, which
+  is exactly maximizing pass@k of the kept set.</p>
+  <div class="equation" role="group" aria-label="Pass@k objective">
+    <math><munder><mi>max</mi><mrow><mi>S</mi><mo>⊆</mo><mo stretchy="false">{</mo><mn>1</mn><mo>,</mo><mo>…</mo><mo>,</mo><mi>N</mi><mo stretchy="false">}</mo><mo>,</mo><mspace width=".3em"/><mo stretchy="false">|</mo><mi>S</mi><mo stretchy="false">|</mo><mo>=</mo><mi>k</mi></mrow></munder></math>
+    <math><mi mathvariant="normal">ℙ</mi><mrow><mo>(</mo><munder><mo>∑</mo><mrow><mi>i</mi><mo>∈</mo><mi>S</mi></mrow></munder><mn mathvariant="bold">𝟏</mn><mo stretchy="false">{</mo><mi>C</mi><mo stretchy="false">(</mo><msup><mi>y</mi><mrow><mo stretchy="false">(</mo><mi>i</mi><mo stretchy="false">)</mo></mrow></msup><mo stretchy="false">)</mo><mo>=</mo><mo form="prefix">+</mo><mn>1</mn><mo stretchy="false">}</mo><mo>≥</mo><mn>1</mn><mspace width=".35em"/><mo>|</mo><mspace width=".35em"/><mi>𝒒</mi><mo>,</mo><msubsup><mi>y</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow><mrow><mo stretchy="false">(</mo><mn>1</mn><mo stretchy="false">)</mo></mrow></msubsup><mo>,</mo><mo>…</mo><mo>,</mo><msubsup><mi>y</mi><mrow><mn>1</mn><mo>:</mo><mi>T</mi></mrow><mrow><mo stretchy="false">(</mo><mi>N</mi><mo stretchy="false">)</mo></mrow></msubsup><mo>)</mo></mrow></math>
   </div>
+  <p class="text intro">Rollouts with similar representations tend to succeed or fail together, so we model
+  their outcomes jointly. With H the representations of the partial rollouts, rollout i is correct when
+  its score Z<sub>i</sub> is positive.</p>
+  <div class="equation" role="group" aria-label="Latent Gaussian model">
+    <math><mi mathvariant="normal" class="bold">Z</mi><mo>=</mo><munder><mpadded height="1em" depth=".5em"><msub><mi>Q</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><mi>H</mi><mo stretchy="false">)</mo></mpadded><mtext>Rollout Quality</mtext></munder><mo>+</mo><munder><mpadded height="1em" depth=".5em"><msup><mi>H</mi><mo>⊤</mo></msup><mi mathvariant="normal" class="bold">f</mi></mpadded><mtext>Rollouts Correlation</mtext></munder><mo>+</mo><munder><mpadded height="1em" depth=".5em"><mi mathvariant="normal" class="bold">m</mi></mpadded><mtext>Outcome Noise</mtext></munder></math>
+  </div>
+  <p class="text intro">Quality and diversity are then naturally balanced by the criterion itself.</p>
 </div></section>
 
 <section><div class="wrap">
