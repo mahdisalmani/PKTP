@@ -10,8 +10,9 @@ description: Reproduce the PKTP paper's tables and figures and check them agains
 - **Only the numbers or figures**: they are stored, so no computation is needed.
   `pktp table results/paper/T4000_N128/qwen3-8b.json --by-benchmark`, `pktp figures`.
 - **An independent rerun**: needs `data/embeddings/{model}/*.npz`. Run `pktp status`. If the
-  "embedded" column is short of 11/11 for the model, ask the user for a copy of the embeddings or
-  whether to run the `run-pipeline` skill, which needs many GPU-hours.
+  "embedded" column is short of 11/11 for the model, download it (0.7 to 2.5 GB per model):
+  `hf download salmanis/PKTP-embeddings --repo-type dataset --include "MODEL/*" --local-dir data/embeddings`.
+  Regenerating with the `run-pipeline` skill is not needed and takes many GPU-hours.
 
 ## 2. Smoke test, then run
 

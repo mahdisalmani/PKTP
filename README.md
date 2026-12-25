@@ -89,7 +89,7 @@ flowchart LR
 |:--|:--|:--|
 | nothing | `pktp table results/paper/T4000_N128/*.json --by-benchmark` | every table, from the stored runs |
 | nothing | `pktp figures` | the result figures |
-| the embeddings | `pktp cv --workers 8 && pktp check results/runs/T4000_N128/*.json` | a fresh run, compared cell by cell |
+| the [embeddings](https://huggingface.co/datasets/salmanis/PKTP-embeddings) | `pktp cv --workers 8 && pktp check results/runs/T4000_N128/*.json` | a fresh run, compared cell by cell |
 | GPUs | [docs/REPRODUCING.md](docs/REPRODUCING.md) | everything from scratch |
 
 Random, Linear Probe and PKTP are deterministic on CPU and reproduce our stored runs.

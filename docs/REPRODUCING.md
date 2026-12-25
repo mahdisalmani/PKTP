@@ -4,11 +4,19 @@ Everything is keyed by a model tag (`qwen3-0.6b`, `qwen3-1.7b`, `nemotron-1.5b`,
 `qwen3-8b`, `nemotron-7b`, `r1d-7b`, `skywork-7b`) and a benchmark name. `pktp status` shows what
 exists and therefore what is left to do.
 
-## Step 0: get the embeddings, or make them
+## Step 0: download the embeddings
 
-The evaluation needs `data/embeddings/{model}/{benchmark}.npz`: 88 files, 13 GB, 1.2 to 3 GB per
-model. If you were given a copy, unpack it there and go to step 5. Otherwise run steps 1 to 4, which
-need GPUs and `pip install -e ".[pipeline]"`.
+The evaluation reads `data/embeddings/{model}/{benchmark}.npz`. Our embeddings are on
+[Hugging Face](https://huggingface.co/datasets/salmanis/PKTP-embeddings), 13 GB for all eight models
+and 0.7 to 2.5 GB for one. From the root of this repository:
+
+```bash
+pip install -U huggingface_hub
+hf download salmanis/PKTP-embeddings --repo-type dataset --include "qwen3-0.6b/*" --local-dir data/embeddings
+```
+
+Drop `--include` to get every model, then go to step 5. No GPU is needed. Steps 1 to 4 make everything
+from scratch instead. They need GPUs and `pip install -e ".[pipeline]"`.
 
 ## Steps 1 to 4: from nothing to embeddings
 
