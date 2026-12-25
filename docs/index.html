@@ -5,6 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Direct Pass@k Optimization for Thought Pruning</title>
 <meta name="description" content="PKTP is a pruning framework that chooses the kept rollouts by maximizing pass@k directly. ICLR 2027.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Direct Pass@k Optimization for Thought Pruning">
+<meta property="og:description" content="PKTP is a pruning framework that chooses the kept rollouts by maximizing pass@k directly. ICLR 2027.">
+<meta property="og:url" content="https://mahdisalmani.github.io/PKTP/">
+<meta property="og:image" content="https://mahdisalmani.github.io/PKTP/assets/preview.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/bodoni-moda.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 @font-face { font-family: "Bodoni Moda"; src: url(fonts/bodoni-moda.woff2) format("woff2");
@@ -115,7 +123,7 @@ math .bold { font-weight: 700; }
 .where { margin-top: 0; margin-bottom: 44px; font-size: 16.5px; text-align: center; color: var(--muted); }
 .where span { white-space: nowrap; }
 .where math { color: var(--ink); font-size: 1.06em; }
-.plot + .text { margin-top: 30px; }
+picture + .text { margin-top: 30px; }
 .plot { display: block; width: 100%; height: auto; margin-top: 34px; }
 .code { position: relative; }
 .code button { position: absolute; top: 12px; right: 12px; height: 34px; padding: 0 15px; font-size: 15px; }
@@ -217,10 +225,11 @@ footer.wrap { padding-top: 30px; padding-bottom: 44px; text-align: center; font-
   <p class="text intro">Gain in pass@k over random pruning. For every model, the pooled pass@k of each
   pruning policy minus that of Random, in percentage points, as a function of the number k of rollouts
   kept, with a band of one standard error.</p>
+  <picture><source media="(max-width: 800px)" srcset="assets/gains-narrow.png">
   <img class="plot" src="assets/gains.png" width="2200" height="1030"
-  alt="Gain in pass@k over random pruning for eight models, comparing Linear Probe, RepExp and PKTP at k = 1, 2, 4, 8 and 16. All values are tabulated in RESULTS.md.">
-  <p class="text">PKTP outperforms both the Linear Probe and RepExp, and its advantage is clearest at moderate
-  k, where each baseline suffers from its own bias. Unlike the two baselines, PKTP also stays above Random
+  alt="Gain in pass@k over random pruning for eight models, comparing Linear Probe, RepExp and PKTP at k = 1, 2, 4, 8 and 16. All values are tabulated in RESULTS.md."></picture>
+  <p class="text">PKTP outperforms both the Linear Probe and RepExp at moderate k on most models, where each
+  baseline suffers from its own bias. Unlike the two baselines, PKTP also stays above Random
   on every model for k ≥ 2, since it keeps the correctness signal of the probe while spreading the kept
   rollouts over outcomes that are unlikely to fail together. The absolute numbers and the per-benchmark
   breakdown are in the <a href="https://github.com/mahdisalmani/PKTP/blob/main/docs/RESULTS.md">full

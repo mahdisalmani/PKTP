@@ -32,20 +32,24 @@ def _line(ax, x, mean, se, method):
             markeredgecolor="white", markeredgewidth=0.7, label=METHODS[method])
 
 
-def _legend(fig, ax):
+def _legend(fig, ax, columns=None):
     handles, labels = ax.get_legend_handles_labels()
-    fig.legend(handles, labels, loc="upper center", ncol=len(labels), frameon=False,
+    fig.legend(handles, labels, loc="upper center", ncol=columns or len(labels), frameon=False,
                fontsize=9, labelcolor=INK)
 
 
-def gains(folder: Path, out: Path):
-    """Pass@k minus Random for each model; bands are one SE of the paired difference."""
+def gains(folder: Path, out: Path, narrow=False):
+    """Pass@k minus Random for each model; bands are one SE of the paired difference.
+
+    `narrow` draws two models per row, for phone screens.
+    """
     records = {t: load(folder / f"{t}.json") for t in MODELS if (folder / f"{t}.json").exists()}
-    columns = min(4, len(records))
+    columns = min(2 if narrow else 4, len(records))
+    width, height = (1.95, 1.75) if narrow else (2.75, 2.35)
     rows = -(-len(records) // columns)
-    fig, axes = plt.subplots(rows, columns, figsize=(2.75 * columns, 2.35 * rows + 0.4),
+    fig, axes = plt.subplots(rows, columns, figsize=(width * columns, height * rows + 0.4),
                              squeeze=False, layout="constrained")
-    fig.get_layout_engine().set(rect=(0, 0, 1, 0.93))
+    fig.get_layout_engine().set(rect=(0, 0, 1, 0.94 if narrow else 0.93))
     for ax in axes.flat[len(records):]:
         ax.axis("off")
     x = np.arange(len(KS))
@@ -54,14 +58,14 @@ def gains(folder: Path, out: Path):
         ax.axhline(0, color=MUTED, linewidth=1.2, label="Random (Pass@k)")
         for method in STYLE:
             _line(ax, x, *mean_se(per_repetition(record, method) - baseline), method)
-        ax.set_title(MODELS[tag].name, fontsize=9, color=INK)
+        ax.set_title(MODELS[tag].name, fontsize=7.5 if narrow else 9, color=INK)
         ax.set_xticks(x, [str(k) for k in KS])
         _axes(ax)
     for ax in axes[-1]:
         ax.set_xlabel("k", fontsize=9, color=MUTED)
     for ax in axes[:, 0]:
         ax.set_ylabel("Gain over Random (pts)", fontsize=8, color=MUTED)
-    _legend(fig, axes.flat[0])
+    _legend(fig, axes.flat[0], columns=2 if narrow else None)
     fig.savefig(out, dpi=200, facecolor="white")
     plt.close(fig)
 

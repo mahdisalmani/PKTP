@@ -43,6 +43,7 @@ def cmd_figures(args):
     out.mkdir(parents=True, exist_ok=True)
     for folder in sorted(root.glob("T*_N*")):
         figures.gains(folder, out / f"gains_{folder.name}.png")
+        figures.gains(folder, out / f"gains_{folder.name}_narrow.png", narrow=True)
     for axis in ("cutoff", "pool"):
         try:
             figures.ablation(root, out / f"{axis}.png", axis)
